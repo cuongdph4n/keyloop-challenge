@@ -1,0 +1,22 @@
+{
+  "name": "keyloop-challenge",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Keyloop sales lead management challenge",
+  "scripts": {
+    "dev": "concurrently \"npm run dev --prefix server\" \"npm run dev --prefix client\"",
+    "build": "npm run build --prefix client",
+    "start": "npm start --prefix server",
+    "lint": "npm run lint --prefix client",
+    "test": "npm run test --prefix server && npm run test --prefix client",
+    "test:client": "npm run test --prefix client",
+    "test:server": "npm run test --prefix server"
+  },
+  "keywords": [],
+  "author": "Cuong Phan",
+  "license": "ISC",
+  "type": "commonjs",
+  "devDependencies": {
+    "concurrently": "^10.1.0"
+  }
+}

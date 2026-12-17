@@ -1,0 +1,155 @@
+import { AppBar, Button, Container, Toolbar, Typography } from "@mui/material";
+import { lazy, Suspense, useCallback, useEffect, useState } from "react";
+import { Link, Navigate, Route, Routes, useNavigate } from "react-router-dom";
+import ErrorBoundary from "./components/ErrorBoundary";
+import Notification from "./components/Notification";
+import leadService from "./services/leads";
+import loginService from "./services/login";
+
+const LeadDetails = lazy(() => import("./components/LeadDetails"));
+const LeadInbox = lazy(() => import("./components/LeadInbox"));
+const Login = lazy(() => import("./components/Login"));
+
+const App = () => {
+  const navigate = useNavigate();
+  const [loginData, setLoginData] = useState({ username: "", password: "" });
+  const [user, setUser] = useState(() => {
+    const loggedUserJSON = window.localStorage.getItem("loggedLeadAppUser");
+    const loggedUser = loggedUserJSON ? JSON.parse(loggedUserJSON) : null;
+    leadService.setToken(loggedUser?.token ?? null);
+    return loggedUser;
+  });
+  const [notification, setNotification] = useState(null);
+
+  const showNotification = useCallback((message, type = "success") => {
+    setNotification({ message, type });
+  }, []);
+
+  const handleLogin = async (event) => {
+    event.preventDefault();
+
+    try {
+      const user = await loginService.login(loginData);
+      window.localStorage.setItem("loggedLeadAppUser", JSON.stringify(user));
+      leadService.setToken(user.token);
+
+      setUser(user);
+      setLoginData({ username: "", password: "" });
+      navigate("/");
+    } catch {
+      showNotification("wrong username or password", "error");
+    }
+  };
+
+  const handleLogout = () => {
+    window.localStorage.removeItem("loggedLeadAppUser");
+    setUser(null);
+    leadService.setToken(null);
+    navigate("/");
+  };
+
+  const handleChange =
+    (setState) =>
+    ({ target }) => {
+      setState((prev) => ({
+        ...prev,
+        [target.name]: target.value,
+      }));
+    };
+
+  useEffect(() => {
+    leadService.setToken(user?.token ?? null);
+  }, [user]);
+
+  useEffect(() => {
+    if (!notification) {
+      return;
+    }
+
+    const timeoutId = setTimeout(() => {
+      setNotification(null);
+    }, 5000);
+
+    return () => clearTimeout(timeoutId);
+  }, [notification]);
+
+  const style = { "&:hover": { bgcolor: "rgba(255,255,255,0.3)" } };
+
+  return (
+    <Container maxWidth="md" sx={{ pb: 4 }}>
+      <AppBar position="static">
+        <Toolbar sx={{ flexGrow: 1 }}>
+          <Typography variant="h6" component="div" sx={{ flexGrow: 1 }}>
+            Sales Lead Management
+          </Typography>
+          <Button color="inherit" component={Link} sx={style} to="/">
+            inbox
+          </Button>
+          {user ? (
+            <>
+              <Button color="inherit" onClick={handleLogout} sx={style}>
+                {user.name || user.username} · logout
+              </Button>
+            </>
+          ) : (
+            <Button color="inherit" component={Link} sx={style} to="/login">
+              login
+            </Button>
+          )}
+        </Toolbar>
+      </AppBar>
+
+      <Notification
+        message={notification?.message ?? null}
+        type={notification?.type}
+      />
+
+      <ErrorBoundary>
+        <Suspense fallback={<Typography role="status">Loading...</Typography>}>
+          <Routes>
+            <Route
+              path="/"
+              element={
+                user ? (
+                  <LeadInbox />
+                ) : (
+                  <Navigate to="/login" replace />
+                )
+              }
+            />
+            <Route
+              path="/login"
+              element={
+                user ? (
+                  <Navigate to="/" replace />
+                ) : (
+                  <Login
+                    loginData={loginData}
+                    onLogin={handleLogin}
+                    onChange={handleChange(setLoginData)}
+                  />
+                )
+              }
+            />
+            <Route
+              path="/leads/:id"
+              element={
+                user ? (
+                  <LeadDetails />
+                ) : (
+                  <Navigate to="/login" replace />
+                )
+              }
+            />
+            <Route
+              path="*"
+              element={<ErrorBoundary message="404 - Page not found" />}
+            />
+          </Routes>
+        </Suspense>
+      </ErrorBoundary>
+    </Container>
+  );
+};
+
+export default App;

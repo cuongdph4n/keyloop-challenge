@@ -1,0 +1,31 @@
+body {
+  margin: 0;
+  min-width: 320px;
+  background: #f6f8fb;
+  font-family: Roboto, Arial, sans-serif;
+}
+
+#root {
+  min-height: 100vh;
+}
+
+main {
+  padding-top: 24px;
+}
+
+.notification {
+  background: lightgrey;
+  font-size: 20px;
+  border-style: solid;
+  border-radius: 5px;
+  padding: 10px;
+  margin-bottom: 10px;
+}
+
+.error {
+  color: red;
+}
+
+.success {
+  color: green;
+}

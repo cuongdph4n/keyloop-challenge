@@ -1,0 +1,7 @@
+POST {{host}}/login
+Content-Type: application/json
+
+{
+    "username": "cuong",
+    "password": "siuuuuuuu"
+}
