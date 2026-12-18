@@ -94,7 +94,7 @@ leadsRouter.patch(
       Lead.findByIdAndUpdate(
         request.lead.id,
         { assignedTo: assignedTo || null },
-        { new: true },
+        { returnDocument: "after" },
       ),
     );
 
@@ -153,7 +153,7 @@ leadsRouter.post(
 
     const lead = await populateLead(
       Lead.findOneAndUpdate(filter, update, {
-        new: true,
+        returnDocument: "after",
         runValidators: true,
       }),
     );

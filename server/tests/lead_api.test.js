@@ -1,5 +1,5 @@
 const assert = require("node:assert");
-const { after, beforeEach, describe, test } = require("node:test");
+const { after, before, beforeEach, describe, test } = require("node:test");
 const bcrypt = require("bcryptjs");
 const mongoose = require("mongoose");
 const supertest = require("supertest");
@@ -34,6 +34,10 @@ const createUser = async (username, role) =>
 const auth = (value) => ({ Authorization: `Bearer ${value}` });
 
 describe("lead API", () => {
+  before(async () => {
+    await app.locals.databaseReady;
+  });
+
   beforeEach(async () => {
     await Lead.deleteMany({});
     await User.deleteMany({});

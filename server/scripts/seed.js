@@ -81,7 +81,11 @@ const seed = async () => {
     usersByUsername[demoUser.username] = await User.findOneAndUpdate(
       { username: demoUser.username },
       { ...userDetails, passwordHash },
-      { upsert: true, new: true, setDefaultsOnInsert: true },
+      {
+        upsert: true,
+        returnDocument: "after",
+        setDefaultsOnInsert: true,
+      },
     );
   }
 
@@ -94,7 +98,7 @@ const seed = async () => {
           assignedTo: usersByUsername[assignee]._id,
         },
       },
-      { upsert: true, new: true },
+      { upsert: true, returnDocument: "after" },
     );
   }
 

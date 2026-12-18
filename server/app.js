@@ -15,13 +15,16 @@ const app = express();
 
 const mongoUrl = config.MONGODB_URI;
 
-mongoose
-  .connect(mongoUrl, {
-    family: 4,
-    serverSelectionTimeoutMS: 10000,
-    socketTimeoutMS: 15000,
-    bufferCommands: false,
-  })
+const databaseReady = mongoose.connect(mongoUrl, {
+  family: 4,
+  serverSelectionTimeoutMS: 10000,
+  socketTimeoutMS: 15000,
+  bufferCommands: false,
+});
+
+app.locals.databaseReady = databaseReady;
+
+databaseReady
   .then(() => {
     logger.info("connected to MongoDB");
   })
