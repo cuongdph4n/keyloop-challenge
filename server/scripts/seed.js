@@ -5,12 +5,17 @@ const Lead = require("../models/lead");
 const User = require("../models/user");
 const config = require("../utils/config");
 
-const username = process.env.SEED_USERNAME;
 const password = process.env.SEED_PASSWORD;
 
-if (!username || !password) {
-  throw new Error("SEED_USERNAME and SEED_PASSWORD are required");
+if (!password) {
+  throw new Error("SEED_PASSWORD is required");
 }
+
+const demoUsers = [
+  { username: "manager", name: "Demo Manager", role: "manager" },
+  { username: "sales1", name: "Demo Salesperson 1", role: "salesperson" },
+  { username: "sales2", name: "Demo Salesperson 2", role: "salesperson" },
+];
 
 const sampleLeads = [
   {
@@ -22,6 +27,7 @@ const sampleLeads = [
     source: "dealership-website",
     receivedAt: new Date("2026-12-17T08:30:00.000Z"),
     status: "new",
+    assignee: "sales1",
   },
   {
     customerName: "Sam Taylor",
@@ -32,6 +38,7 @@ const sampleLeads = [
     source: "dealership-website",
     receivedAt: new Date("2026-12-16T14:15:00.000Z"),
     status: "contacted",
+    assignee: "sales2",
   },
 ];
 
@@ -39,21 +46,29 @@ const seed = async () => {
   await mongoose.connect(config.MONGODB_URI, { family: 4 });
 
   const passwordHash = await bcrypt.hash(password, 10);
-  await User.findOneAndUpdate(
-    { username },
-    { username, name: "Demo Salesperson", passwordHash },
-    { upsert: true, new: true, setDefaultsOnInsert: true },
-  );
+  const usersByUsername = {};
+  for (const demoUser of demoUsers) {
+    usersByUsername[demoUser.username] = await User.findOneAndUpdate(
+      { username: demoUser.username },
+      { ...demoUser, passwordHash },
+      { upsert: true, new: true, setDefaultsOnInsert: true },
+    );
+  }
 
-  for (const sampleLead of sampleLeads) {
+  for (const { assignee, ...sampleLead } of sampleLeads) {
     await Lead.findOneAndUpdate(
       { email: sampleLead.email },
-      { $setOnInsert: sampleLead },
+      {
+        $setOnInsert: {
+          ...sampleLead,
+          assignedTo: usersByUsername[assignee]._id,
+        },
+      },
       { upsert: true, new: true },
     );
   }
 
-  console.log("Seeded demo salesperson and sample leads");
+  console.log("Seeded demo users (manager, sales1, sales2) and sample leads");
 };
 
 seed()

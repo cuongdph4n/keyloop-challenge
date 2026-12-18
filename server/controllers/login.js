@@ -27,7 +27,12 @@ loginRouter.post("/", async (request, response) => {
 
   response
     .status(200)
-    .send({ token, username: user.username, name: user.name });
+    .send({
+      token,
+      username: user.username,
+      name: user.name,
+      role: user.role,
+    });
 });
 
 module.exports = loginRouter;

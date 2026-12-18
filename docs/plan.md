@@ -6,6 +6,8 @@ Adapt the attached React/Vite + Express/Mongoose baseline into Scenario C: a JWT
 
 ## Documented assumptions
 
+> **Superseded in part by [Version 2](version-2.md):** leads are now created by a manager in the UI (simulating the upstream feed), and salespeople see only leads assigned to them. The assumptions about lead creation and about every salesperson seeing every lead below describe Version 1.
+
 The requirements intentionally leave several details open. The System Design Document must record these assumptions, their rationale, and their impact:
 
 - A MongoDB database already exists and contains representative sample leads; the application reads and updates those records rather than building a dealership website ingestion pipeline.

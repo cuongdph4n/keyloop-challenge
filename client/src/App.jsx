@@ -9,6 +9,7 @@ import loginService from "./services/login";
 const LeadDetails = lazy(() => import("./components/LeadDetails"));
 const LeadInbox = lazy(() => import("./components/LeadInbox"));
 const Login = lazy(() => import("./components/Login"));
+const NewLead = lazy(() => import("./components/NewLead"));
 
 const App = () => {
   const navigate = useNavigate();
@@ -88,7 +89,7 @@ const App = () => {
           {user ? (
             <>
               <Button color="inherit" onClick={handleLogout} sx={style}>
-                {user.name || user.username} · logout
+                {user.name || user.username} ({user.role}) · logout
               </Button>
             </>
           ) : (
@@ -111,9 +112,19 @@ const App = () => {
               path="/"
               element={
                 user ? (
-                  <LeadInbox />
+                  <LeadInbox user={user} />
                 ) : (
                   <Navigate to="/login" replace />
+                )
+              }
+            />
+            <Route
+              path="/leads/new"
+              element={
+                user?.role === "manager" ? (
+                  <NewLead />
+                ) : (
+                  <Navigate to="/" replace />
                 )
               }
             />
@@ -135,7 +146,7 @@ const App = () => {
               path="/leads/:id"
               element={
                 user ? (
-                  <LeadDetails />
+                  <LeadDetails user={user} />
                 ) : (
                   <Navigate to="/login" replace />
                 )

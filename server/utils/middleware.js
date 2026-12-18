@@ -76,10 +76,22 @@ const userExtractor = async (request, response, next) => {
   next();
 };
 
+const requireRole = (role) => (request, response, next) => {
+  if (request.user.role !== role) {
+    return response.status(403).json({ error: "Forbidden" });
+  }
+  next();
+};
+
+// Salespeople can only reach leads assigned to them; others look missing.
 const leadExtractor = async (request, response, next) => {
   const lead = await Lead.findById(request.params.id);
+  const visible =
+    lead &&
+    (request.user.role === "manager" ||
+      lead.assignedTo?.equals(request.user._id));
 
-  if (!lead) {
+  if (!visible) {
     return response.status(404).json({ error: "Lead not found" });
   }
 
@@ -93,5 +105,6 @@ module.exports = {
   errorHandler,
   tokenValidator,
   userExtractor,
+  requireRole,
   leadExtractor,
 };

@@ -19,13 +19,40 @@ const getById = async (id) => {
   return response.data;
 };
 
-const addActivity = async (id, note) => {
+const addActivity = async (id, { note, status }) => {
   const response = await axios.post(
     `${baseUrl}/${id}/activities`,
-    { note },
+    { note, status },
     config(),
   );
   return response.data;
 };
 
-export default { setToken, getAll, getById, addActivity };
+const create = async (lead) => {
+  const response = await axios.post(baseUrl, lead, config());
+  return response.data;
+};
+
+const assign = async (id, assignedTo) => {
+  const response = await axios.patch(
+    `${baseUrl}/${id}/assignee`,
+    { assignedTo },
+    config(),
+  );
+  return response.data;
+};
+
+const getSalespeople = async () => {
+  const response = await axios.get("/api/users/salespeople", config());
+  return response.data;
+};
+
+export default {
+  setToken,
+  getAll,
+  getById,
+  addActivity,
+  create,
+  assign,
+  getSalespeople,
+};

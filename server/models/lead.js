@@ -1,14 +1,12 @@
 const mongoose = require("mongoose");
+const { STAGES, allowedTransitions } = require("../utils/leadStages");
 
 const activitySchema = new mongoose.Schema(
   {
-    note: {
-      type: String,
-      required: true,
-      trim: true,
-      minlength: 1,
-      maxlength: 1000,
-    },
+    // Optional only for a stage change that does not require a note.
+    note: { type: String, trim: true, maxlength: 1000, default: "" },
+    fromStatus: { type: String, enum: STAGES },
+    toStatus: { type: String, enum: STAGES },
     createdAt: { type: Date, default: Date.now, required: true },
     createdBy: {
       type: mongoose.Schema.Types.ObjectId,
@@ -30,7 +28,7 @@ const leadSchema = new mongoose.Schema(
     receivedAt: { type: Date, default: Date.now, required: true },
     status: {
       type: String,
-      enum: ["new", "contacted", "qualified", "closed"],
+      enum: STAGES,
       default: "new",
     },
     assignedTo: {
@@ -49,6 +47,13 @@ const serializeId = (_document, returnedObject) => {
 };
 
 activitySchema.set("toJSON", { transform: serializeId });
-leadSchema.set("toJSON", { transform: serializeId });
+leadSchema.set("toJSON", {
+  transform: (document, returnedObject) => {
+    serializeId(document, returnedObject);
+    returnedObject.allowedTransitions = allowedTransitions(
+      returnedObject.status,
+    );
+  },
+});
 
 module.exports = mongoose.model("Lead", leadSchema);

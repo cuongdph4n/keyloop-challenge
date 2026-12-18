@@ -9,6 +9,11 @@ const userSchema = new mongoose.Schema({
   },
   name: String,
   passwordHash: String,
+  role: {
+    type: String,
+    enum: ["manager", "salesperson"],
+    default: "salesperson",
+  },
 });
 
 userSchema.set("toJSON", {

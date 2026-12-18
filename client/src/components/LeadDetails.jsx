@@ -4,11 +4,13 @@ import {
   Button,
   Card,
   CardContent,
+  Chip,
   CircularProgress,
   Divider,
   List,
   ListItem,
   ListItemText,
+  MenuItem,
   Stack,
   TextField,
   Typography,
@@ -17,10 +19,19 @@ import { useEffect, useState } from "react";
 import { Link as RouterLink, useParams } from "react-router-dom";
 import leadService from "../services/leads";
 
-const LeadDetails = () => {
+const describeActivity = (activity) => {
+  const person =
+    activity.createdBy?.name || activity.createdBy?.username || "Salesperson";
+  return `${new Date(activity.createdAt).toLocaleString()} by ${person}`;
+};
+
+const LeadDetails = ({ user }) => {
   const { id } = useParams();
+  const isManager = user?.role === "manager";
   const [lead, setLead] = useState(null);
   const [note, setNote] = useState("");
+  const [selectedStatus, setSelectedStatus] = useState("");
+  const [salespeople, setSalespeople] = useState([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -49,26 +60,57 @@ const LeadDetails = () => {
     };
   }, [id]);
 
+  useEffect(() => {
+    if (!isManager) return;
+    leadService.getSalespeople().then(setSalespeople).catch(() => {});
+  }, [isManager]);
+
+  const targetStatus = selectedStatus || lead?.status;
+  const transition = lead?.allowedTransitions?.find(
+    (option) => option.status === targetStatus,
+  );
+  // Staying on the current stage logs a plain follow-up, which always needs a note.
+  const noteRequired = transition ? transition.noteRequired : true;
+
   const submitActivity = async (event) => {
     event.preventDefault();
     const trimmedNote = note.trim();
-    if (!trimmedNote) {
-      setError("Activity note is required");
+    if (noteRequired && !trimmedNote) {
+      setError(
+        transition
+          ? `A note is required when moving a lead to ${targetStatus}`
+          : "Activity note is required",
+      );
       return;
     }
 
     setSaving(true);
     setError("");
     try {
-      const updatedLead = await leadService.addActivity(id, trimmedNote);
+      const updatedLead = await leadService.addActivity(id, {
+        note: trimmedNote,
+        status: targetStatus,
+      });
       setLead(updatedLead);
       setNote("");
+      setSelectedStatus("");
     } catch (requestError) {
       setError(
         requestError.response?.data?.error ?? "Could not save the activity",
       );
     } finally {
       setSaving(false);
+    }
+  };
+
+  const changeAssignee = async ({ target }) => {
+    setError("");
+    try {
+      setLead(await leadService.assign(id, target.value));
+    } catch (requestError) {
+      setError(
+        requestError.response?.data?.error ?? "Could not assign the lead",
+      );
     }
   };
 
@@ -97,8 +139,24 @@ const LeadDetails = () => {
         <CardContent>
           <Stack spacing={1}>
             <Typography>
-              <strong>Status:</strong> {lead.status}
+              <strong>Status:</strong> <Chip component="span" label={lead.status} size="small" />
             </Typography>
+            {isManager ? (
+              <TextField
+                select
+                size="small"
+                label="Assigned to"
+                value={lead.assignedTo?.id ?? ""}
+                onChange={changeAssignee}
+              >
+                <MenuItem value="">Unassigned</MenuItem>
+                {salespeople.map((person) => (
+                  <MenuItem key={person.id} value={person.id}>
+                    {person.name || person.username}
+                  </MenuItem>
+                ))}
+              </TextField>
+            ) : null}
             <Typography>
               <strong>Vehicle:</strong>{" "}
               {lead.vehicleInterest || "Not specified"}
@@ -136,12 +194,22 @@ const LeadDetails = () => {
             <Box key={activity.id}>
               <ListItem alignItems="flex-start">
                 <ListItemText
-                  primary={activity.note}
-                  secondary={`${new Date(activity.createdAt).toLocaleString()} by ${
-                    activity.createdBy?.name ||
-                    activity.createdBy?.username ||
-                    "Salesperson"
-                  }`}
+                  primary={
+                    <>
+                      {activity.toStatus && (
+                        <Chip
+                          component="span"
+                          label={`${activity.fromStatus} → ${activity.toStatus}`}
+                          size="small"
+                          color="primary"
+                          variant="outlined"
+                          sx={{ mr: 1 }}
+                        />
+                      )}
+                      {activity.note}
+                    </>
+                  }
+                  secondary={describeActivity(activity)}
                 />
               </ListItem>
               <Divider component="li" />
@@ -150,28 +218,54 @@ const LeadDetails = () => {
         </List>
       )}
 
-      <Box component="form" onSubmit={submitActivity}>
-        <TextField
-          id="activity-note"
-          label="New follow-up activity"
-          placeholder="For example, Called customer"
-          value={note}
-          onChange={({ target }) => setNote(target.value)}
-          multiline
-          minRows={3}
-          fullWidth
-          required
-          inputProps={{ maxLength: 1000 }}
-        />
-        {error && (
-          <Alert severity="error" sx={{ mt: 1 }}>
-            {error}
-          </Alert>
-        )}
-        <Button type="submit" variant="contained" disabled={saving} sx={{ mt: 2 }}>
-          {saving ? "Saving..." : "Log activity"}
-        </Button>
-      </Box>
+      {isManager ? (
+        error && <Alert severity="error">{error}</Alert>
+      ) : (
+        <Box component="form" onSubmit={submitActivity}>
+          <Stack spacing={2}>
+            <TextField
+              select
+              id="activity-status"
+              label="Stage"
+              value={targetStatus}
+              onChange={({ target }) => setSelectedStatus(target.value)}
+              disabled={lead.allowedTransitions.length === 0}
+            >
+              <MenuItem value={lead.status}>
+                {lead.status} (current)
+              </MenuItem>
+              {lead.allowedTransitions.map((option) => (
+                <MenuItem key={option.status} value={option.status}>
+                  Move to {option.status}
+                  {option.noteRequired ? " (note required)" : ""}
+                </MenuItem>
+              ))}
+            </TextField>
+            <TextField
+              id="activity-note"
+              label={noteRequired ? "Note (required)" : "Note (optional)"}
+              placeholder="For example, Called customer"
+              value={note}
+              onChange={({ target }) => setNote(target.value)}
+              multiline
+              minRows={3}
+              fullWidth
+              required={noteRequired}
+              inputProps={{ maxLength: 1000 }}
+            />
+            {error && <Alert severity="error">{error}</Alert>}
+            <Box>
+              <Button type="submit" variant="contained" disabled={saving}>
+                {saving
+                  ? "Saving..."
+                  : transition
+                    ? `Move to ${targetStatus}`
+                    : "Log activity"}
+              </Button>
+            </Box>
+          </Stack>
+        </Box>
+      )}
     </Box>
   );
 };

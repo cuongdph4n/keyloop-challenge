@@ -1,6 +1,7 @@
 import {
   Alert,
   Box,
+  Button,
   Card,
   CardActionArea,
   CardContent,
@@ -13,7 +14,7 @@ import { useEffect, useState } from "react";
 import { Link as RouterLink } from "react-router-dom";
 import leadService from "../services/leads";
 
-const LeadInbox = () => {
+const LeadInbox = ({ user }) => {
   const [leads, setLeads] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -52,9 +53,21 @@ const LeadInbox = () => {
 
   return (
     <Box component="section" aria-labelledby="lead-inbox-title">
-      <Typography id="lead-inbox-title" variant="h4" component="h1" gutterBottom>
-        Lead inbox
-      </Typography>
+      <Stack
+        direction="row"
+        justifyContent="space-between"
+        alignItems="center"
+        sx={{ mb: 1 }}
+      >
+        <Typography id="lead-inbox-title" variant="h4" component="h1">
+          Lead inbox
+        </Typography>
+        {user?.role === "manager" && (
+          <Button component={RouterLink} to="/leads/new" variant="contained">
+            New lead
+          </Button>
+        )}
+      </Stack>
       {leads.length === 0 ? (
         <Alert severity="info">There are no incoming leads.</Alert>
       ) : (
@@ -80,6 +93,14 @@ const LeadInbox = () => {
                       <Typography variant="body2" color="text.secondary">
                         {lead.email || lead.phone || "No contact details"}
                       </Typography>
+                      {user?.role === "manager" && (
+                        <Typography variant="body2" color="text.secondary">
+                          Assigned to:{" "}
+                          {lead.assignedTo
+                            ? lead.assignedTo.name || lead.assignedTo.username
+                            : "Unassigned"}
+                        </Typography>
+                      )}
                     </Box>
                     <Box sx={{ textAlign: { sm: "right" } }}>
                       <Chip

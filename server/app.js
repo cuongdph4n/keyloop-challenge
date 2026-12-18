@@ -6,6 +6,7 @@ const logger = require("./utils/logger");
 const middleware = require("./utils/middleware");
 const leadsRouter = require("./controllers/leads");
 const loginRouter = require("./controllers/login");
+const usersRouter = require("./controllers/users");
 const path = require("path");
 
 const app = express();
@@ -28,6 +29,7 @@ app.use("/api", middleware.tokenValidator);
 
 app.use("/api/leads", leadsRouter);
 app.use("/api/login", loginRouter);
+app.use("/api/users", usersRouter);
 
 if (process.env.NODE_ENV === "test") {
   const testingRouter = require("./controllers/testing");
