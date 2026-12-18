@@ -1,6 +1,6 @@
 # Keyloop Sales Lead Management Tool
 
-The first version implements a role-based lead inbox, lead detail view, chronological follow-up history, and a four-stage lead workflow. It uses the supplied React and Express baseline as an architectural starting point rather than retaining its Blog domain.
+The application implements a role-based lead inbox, lead detail view, chronological follow-up history, and a four-stage lead workflow. It uses the supplied React and Express baseline as an architectural starting point rather than retaining its Blog domain.
 
 The implementation plan is in [`docs/plan.md`](docs/plan.md), the architecture is in the [System Design Document](docs/system-design.md), the scope of each version is in [`docs/version-1.md`](docs/version-1.md) and [`docs/version-2.md`](docs/version-2.md), and the challenge requirements are in [`docs/requiments.md`](docs/requiments.md).
 
@@ -37,14 +37,14 @@ The implementation plan is in [`docs/plan.md`](docs/plan.md), the architecture i
    npm ci --prefix server
    ```
 
-4. Copy `server/.env.example` to `server/.env`, then set `SECRET`, `SEED_PASSWORD`, `MONGODB_URI` and `TEST_MONGODB_URI`. `server/.env` is git-ignored; never commit it or share the connection string.
+4. Copy `server/.env.example` to `server/.env`, then set a non-placeholder JWT `SECRET` of at least 32 characters, `MONGODB_URI`, `TEST_MONGODB_URI`, and distinct passwords of at least 12 characters for `SEED_MANAGER_PASSWORD`, `SEED_SALES1_PASSWORD`, and `SEED_SALES2_PASSWORD`. The development and test URIs must target different databases. `server/.env` is git-ignored; never commit it or share the connection string.
 5. Seed the demo users (`manager`, `sales1`, `sales2`) and representative leads:
 
    ```shell
    npm run seed --prefix server
    ```
 
-The seed command is an idempotent local/demo convenience. In the app, a manager simulates the upstream website by creating leads in the UI.
+The seed command is an idempotent local/demo convenience and refuses to run in production. In the app, a manager simulates the upstream website by creating leads in the UI.
 
 ## Roles and lead workflow
 
@@ -113,7 +113,7 @@ GitHub Copilot was used in a chat session as a reviewer, designer and implementa
 
 ## Authentication
 
-The first version does not expose public registration. The seed command creates `manager`, `sales1` and `sales2`, all using the `SEED_PASSWORD` value from `server/.env`. Sign in again after upgrading so the stored session includes the user's role.
+The application does not expose public registration. The seed command creates `manager`, `sales1` and `sales2`, using separate passwords from `SEED_MANAGER_PASSWORD`, `SEED_SALES1_PASSWORD`, and `SEED_SALES2_PASSWORD`.
 
 ## API
 

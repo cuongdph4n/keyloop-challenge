@@ -9,12 +9,19 @@ const loginRouter = require("./controllers/login");
 const usersRouter = require("./controllers/users");
 const path = require("path");
 
+mongoose.set("sanitizeFilter", true);
+
 const app = express();
 
 const mongoUrl = config.MONGODB_URI;
 
 mongoose
-  .connect(mongoUrl, { family: 4 })
+  .connect(mongoUrl, {
+    family: 4,
+    serverSelectionTimeoutMS: 10000,
+    socketTimeoutMS: 15000,
+    bufferCommands: false,
+  })
   .then(() => {
     logger.info("connected to MongoDB");
   })

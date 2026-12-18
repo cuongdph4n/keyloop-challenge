@@ -12,6 +12,7 @@ import {
 } from "@mui/material";
 import { useEffect, useState } from "react";
 import { Link as RouterLink } from "react-router-dom";
+import { getApiErrorMessage } from "../services/api";
 import leadService from "../services/leads";
 
 const LeadInbox = ({ user }) => {
@@ -29,9 +30,7 @@ const LeadInbox = ({ user }) => {
       })
       .catch((requestError) => {
         if (active) {
-          setError(
-            requestError.response?.data?.error ?? "Could not load leads",
-          );
+          setError(getApiErrorMessage(requestError, "Could not load leads"));
         }
       })
       .finally(() => {

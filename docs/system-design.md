@@ -104,7 +104,11 @@ Embedding activities was chosen over a separate collection because the requireme
 - All `/api` routes except login require a valid JWT; the secret comes from the environment.
 - Authorization is server-side: role checks on manager and salesperson routes, and ownership checks on every lead access. The UI hiding controls is a convenience, not a control.
 - Leads belonging to another salesperson return 404 so their existence is not revealed.
-- There is no public registration; demo users are created by the seed script.
+- Ownership is rechecked in the final read and in the atomic activity update, so a salesperson who loses a lead to reassignment can no longer read or change it.
+- Login accepts only string credentials, and Mongoose `sanitizeFilter` is enabled, so query-operator payloads such as `{ "$ne": "" }` cannot be used to authenticate.
+- There is no public registration; demo users are created by the seed script, each with its own password (at least 12 characters). The seed refuses to run when `NODE_ENV=production`.
+- Startup fails if `SECRET` is missing, shorter than 32 characters or a placeholder, or if `MONGODB_URI` and `TEST_MONGODB_URI` point at the same database. This matters because the tests wipe the test database.
+- The `/api/testing/reset` route is mounted only when `NODE_ENV=test`.
 - The database is an Atlas cluster, so its credentials live only in the git-ignored `server/.env`, the Atlas database user has no more access than the app needs, and Network Access limits which IPs can connect.
 
 ## 7. Observability strategy
@@ -126,6 +130,7 @@ Embedding activities was chosen over a separate collection because the requireme
 ## 8. Testing strategy
 
 - **API tests** (`server/tests/lead_api.test.js`) cover authentication, inbox ordering, role-based visibility, activity persistence, empty-note rejection, every stage rule (forward step, skipped stage, close from any open stage, closed being final, note required for `qualified` and `closed`), manager-only actions, and salesperson-only stage changes.
+- **Security tests** in the same file cover rejection of login operator and non-string payloads, loss of access after a lead is reassigned, and the database-identity comparison used to keep the test database separate.
 - **Client tests** cover the inbox rendering and links, and the stage form (only allowed stages offered, note requirement changing with the chosen stage, submitted payload).
 - Business rules are tested at the API level because the server is the authority; the client tests confirm it presents the server's rules.
 

@@ -6,6 +6,7 @@ const supertest = require("supertest");
 const app = require("../app");
 const Lead = require("../models/lead");
 const User = require("../models/user");
+const { databaseIdentity } = require("../utils/config");
 
 const api = supertest(app);
 let token;
@@ -75,6 +76,42 @@ describe("lead API", () => {
     await api.get("/api/leads").expect(401);
   });
 
+  test("rejects non-string login selectors without authenticating", async () => {
+    for (const username of [
+      { $regex: "^manager$" },
+      { $ne: "salesperson" },
+      { $in: ["manager"] },
+      ["manager"],
+    ]) {
+      await api
+        .post("/api/login")
+        .send({ username, password: "sekret" })
+        .expect(400, { error: "username and password must be strings" });
+    }
+
+    await api
+      .post("/api/login")
+      .send({ username: "manager", password: { $ne: "" } })
+      .expect(400, { error: "username and password must be strings" });
+  });
+
+  test("normalizes MongoDB database identity for isolation checks", () => {
+    assert.strictEqual(
+      databaseIdentity(
+        "mongodb+srv://first:secret@cluster.example/keyloop?retryWrites=true",
+      ),
+      databaseIdentity(
+        "mongodb+srv://second:other@cluster.example/keyloop?appName=keyloop",
+      ),
+    );
+    assert.notStrictEqual(
+      databaseIdentity("mongodb+srv://user:secret@cluster.example/keyloop"),
+      databaseIdentity(
+        "mongodb+srv://user:secret@cluster.example/keyloop-test",
+      ),
+    );
+  });
+
   test("returns assigned leads newest first to a salesperson", async () => {
     const response = await api
       .get("/api/leads")
@@ -106,6 +143,26 @@ describe("lead API", () => {
       .set(auth(token))
       .send({ note: "Sneaky" })
       .expect(404);
+  });
+
+  test("a salesperson loses access after a lead is reassigned", async () => {
+    const lead = await Lead.findOne({ customerName: "Newest Lead" });
+
+    await api
+      .patch(`/api/leads/${lead.id}/assignee`)
+      .set(auth(managerToken))
+      .send({ assignedTo: otherSalesperson.id })
+      .expect(200);
+
+    await api.get(`/api/leads/${lead.id}`).set(auth(token)).expect(404);
+    await api
+      .post(`/api/leads/${lead.id}/activities`)
+      .set(auth(token))
+      .send({ note: "Stale salesperson session" })
+      .expect(404);
+
+    const persisted = await Lead.findById(lead.id);
+    assert.strictEqual(persisted.activities.length, 0);
   });
 
   test("returns full lead details and activity history", async () => {

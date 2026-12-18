@@ -1,4 +1,4 @@
-import axios from "axios";
+import { api } from "./api";
 
 const baseUrl = "/api/leads";
 let token = null;
@@ -10,17 +10,17 @@ const setToken = (newToken) => {
 const config = () => ({ headers: { Authorization: token } });
 
 const getAll = async () => {
-  const response = await axios.get(baseUrl, config());
+  const response = await api.get(baseUrl, config());
   return response.data;
 };
 
 const getById = async (id) => {
-  const response = await axios.get(`${baseUrl}/${id}`, config());
+  const response = await api.get(`${baseUrl}/${id}`, config());
   return response.data;
 };
 
 const addActivity = async (id, { note, status }) => {
-  const response = await axios.post(
+  const response = await api.post(
     `${baseUrl}/${id}/activities`,
     { note, status },
     config(),
@@ -29,12 +29,12 @@ const addActivity = async (id, { note, status }) => {
 };
 
 const create = async (lead) => {
-  const response = await axios.post(baseUrl, lead, config());
+  const response = await api.post(baseUrl, lead, config());
   return response.data;
 };
 
 const assign = async (id, assignedTo) => {
-  const response = await axios.patch(
+  const response = await api.patch(
     `${baseUrl}/${id}/assignee`,
     { assignedTo },
     config(),
@@ -43,7 +43,7 @@ const assign = async (id, assignedTo) => {
 };
 
 const getSalespeople = async () => {
-  const response = await axios.get("/api/users/salespeople", config());
+  const response = await api.get("/api/users/salespeople", config());
   return response.data;
 };
 

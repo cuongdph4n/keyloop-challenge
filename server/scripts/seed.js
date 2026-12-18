@@ -5,17 +5,46 @@ const Lead = require("../models/lead");
 const User = require("../models/user");
 const config = require("../utils/config");
 
-const password = process.env.SEED_PASSWORD;
+const demoUsers = [
+  {
+    username: "manager",
+    name: "Demo Manager",
+    role: "manager",
+    password: process.env.SEED_MANAGER_PASSWORD,
+  },
+  {
+    username: "sales1",
+    name: "Demo Salesperson 1",
+    role: "salesperson",
+    password: process.env.SEED_SALES1_PASSWORD,
+  },
+  {
+    username: "sales2",
+    name: "Demo Salesperson 2",
+    role: "salesperson",
+    password: process.env.SEED_SALES2_PASSWORD,
+  },
+];
 
-if (!password) {
-  throw new Error("SEED_PASSWORD is required");
+if (process.env.NODE_ENV === "production") {
+  throw new Error("Demo seed data cannot be installed in production");
 }
 
-const demoUsers = [
-  { username: "manager", name: "Demo Manager", role: "manager" },
-  { username: "sales1", name: "Demo Salesperson 1", role: "salesperson" },
-  { username: "sales2", name: "Demo Salesperson 2", role: "salesperson" },
-];
+const missingPassword = demoUsers.find(
+  ({ password }) =>
+    !password ||
+    password.length < 12 ||
+    /replace|change[-_ ]?me|example/i.test(password),
+);
+if (missingPassword) {
+  throw new Error(
+    `A unique password of at least 12 characters is required for ${missingPassword.username}`,
+  );
+}
+
+if (new Set(demoUsers.map(({ password }) => password)).size !== demoUsers.length) {
+  throw new Error("Each seeded demo account must use a unique password");
+}
 
 const sampleLeads = [
   {
@@ -45,12 +74,13 @@ const sampleLeads = [
 const seed = async () => {
   await mongoose.connect(config.MONGODB_URI, { family: 4 });
 
-  const passwordHash = await bcrypt.hash(password, 10);
   const usersByUsername = {};
   for (const demoUser of demoUsers) {
+    const { password, ...userDetails } = demoUser;
+    const passwordHash = await bcrypt.hash(password, 12);
     usersByUsername[demoUser.username] = await User.findOneAndUpdate(
       { username: demoUser.username },
-      { ...demoUser, passwordHash },
+      { ...userDetails, passwordHash },
       { upsert: true, new: true, setDefaultsOnInsert: true },
     );
   }

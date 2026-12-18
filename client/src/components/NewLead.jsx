@@ -9,6 +9,7 @@ import {
 } from "@mui/material";
 import { useEffect, useState } from "react";
 import { Link as RouterLink, useNavigate } from "react-router-dom";
+import { getApiErrorMessage } from "../services/api";
 import leadService from "../services/leads";
 
 const emptyLead = {
@@ -31,7 +32,11 @@ const NewLead = () => {
     leadService
       .getSalespeople()
       .then(setSalespeople)
-      .catch(() => setError("Could not load salespeople"));
+      .catch((requestError) =>
+        setError(
+          getApiErrorMessage(requestError, "Could not load salespeople"),
+        ),
+      );
   }, []);
 
   const handleChange = ({ target }) =>
@@ -46,9 +51,7 @@ const NewLead = () => {
       const created = await leadService.create(lead);
       navigate(`/leads/${created.id}`);
     } catch (requestError) {
-      setError(
-        requestError.response?.data?.error ?? "Could not create the lead",
-      );
+      setError(getApiErrorMessage(requestError, "Could not create the lead"));
       setSaving(false);
     }
   };

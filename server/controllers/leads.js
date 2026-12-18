@@ -12,6 +12,8 @@ const populateLead = (query) =>
     .populate("assignedTo", userFields);
 
 const sortActivities = (lead) => {
+  if (!lead) return null;
+
   lead.activities.sort(
     (first, second) => first.createdAt.getTime() - second.createdAt.getTime(),
   );
@@ -19,6 +21,13 @@ const sortActivities = (lead) => {
 };
 
 const findSalesperson = (id) => User.findOne({ _id: id, role: "salesperson" });
+
+const visibleLeadFilter = (request) => ({
+  _id: request.params.id,
+  ...(request.user.role === "salesperson" && {
+    assignedTo: request.user._id,
+  }),
+});
 
 leadsRouter.use(middleware.userExtractor);
 
@@ -37,7 +46,7 @@ leadsRouter.post(
   middleware.requireRole("manager"),
   async (request, response) => {
     const { customerName, email, phone, vehicleInterest, message, assignedTo } =
-      request.body;
+      request.body ?? {};
 
     if (assignedTo && !(await findSalesperson(assignedTo))) {
       return response
@@ -59,7 +68,11 @@ leadsRouter.post(
 );
 
 leadsRouter.get("/:id", middleware.leadExtractor, async (request, response) => {
-  const lead = await populateLead(Lead.findById(request.lead.id));
+  const lead = await populateLead(Lead.findOne(visibleLeadFilter(request)));
+
+  if (!lead) {
+    return response.status(404).json({ error: "Lead not found" });
+  }
 
   response.json(sortActivities(lead));
 });
@@ -69,7 +82,7 @@ leadsRouter.patch(
   middleware.requireRole("manager"),
   middleware.leadExtractor,
   async (request, response) => {
-    const { assignedTo } = request.body;
+    const { assignedTo } = request.body ?? {};
 
     if (assignedTo && !(await findSalesperson(assignedTo))) {
       return response
@@ -94,9 +107,11 @@ leadsRouter.post(
   middleware.requireRole("salesperson"),
   middleware.leadExtractor,
   async (request, response) => {
-    const note = request.body.note?.trim() ?? "";
+    const body = request.body ?? {};
+    const note =
+      typeof body.note === "string" ? body.note.trim() : "";
     const currentStatus = request.lead.status;
-    const targetStatus = request.body.status;
+    const targetStatus = body.status;
     const isTransition =
       targetStatus !== undefined && targetStatus !== currentStatus;
 
@@ -125,11 +140,14 @@ leadsRouter.post(
       }),
     };
 
-    // Matching on the status read above rejects concurrent stage changes.
-    const filter = { _id: request.lead.id };
+    // Recheck ownership and the observed stage in the atomic write.
+    const filter = {
+      _id: request.lead.id,
+      assignedTo: request.user._id,
+      status: currentStatus,
+    };
     const update = { $push: { activities: activity } };
     if (isTransition) {
-      filter.status = currentStatus;
       update.$set = { status: targetStatus };
     }
 

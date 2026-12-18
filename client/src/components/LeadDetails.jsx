@@ -17,6 +17,7 @@ import {
 } from "@mui/material";
 import { useEffect, useState } from "react";
 import { Link as RouterLink, useParams } from "react-router-dom";
+import { getApiErrorMessage } from "../services/api";
 import leadService from "../services/leads";
 
 const describeActivity = (activity) => {
@@ -47,7 +48,7 @@ const LeadDetails = ({ user }) => {
       .catch((requestError) => {
         if (active) {
           setError(
-            requestError.response?.data?.error ?? "Could not load this lead",
+            getApiErrorMessage(requestError, "Could not load this lead"),
           );
         }
       })
@@ -95,9 +96,7 @@ const LeadDetails = ({ user }) => {
       setNote("");
       setSelectedStatus("");
     } catch (requestError) {
-      setError(
-        requestError.response?.data?.error ?? "Could not save the activity",
-      );
+      setError(getApiErrorMessage(requestError, "Could not save the activity"));
     } finally {
       setSaving(false);
     }
@@ -108,9 +107,7 @@ const LeadDetails = ({ user }) => {
     try {
       setLead(await leadService.assign(id, target.value));
     } catch (requestError) {
-      setError(
-        requestError.response?.data?.error ?? "Could not assign the lead",
-      );
+      setError(getApiErrorMessage(requestError, "Could not assign the lead"));
     }
   };
 

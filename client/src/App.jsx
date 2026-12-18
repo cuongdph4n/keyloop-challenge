@@ -3,6 +3,10 @@ import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { Link, Navigate, Route, Routes, useNavigate } from "react-router-dom";
 import ErrorBoundary from "./components/ErrorBoundary";
 import Notification from "./components/Notification";
+import {
+  getApiErrorMessage,
+  setAuthExpiredHandler,
+} from "./services/api";
 import leadService from "./services/leads";
 import loginService from "./services/login";
 
@@ -37,8 +41,11 @@ const App = () => {
       setUser(user);
       setLoginData({ username: "", password: "" });
       navigate("/");
-    } catch {
-      showNotification("wrong username or password", "error");
+    } catch (error) {
+      showNotification(
+        getApiErrorMessage(error, "Wrong username or password"),
+        "error",
+      );
     }
   };
 
@@ -61,6 +68,18 @@ const App = () => {
   useEffect(() => {
     leadService.setToken(user?.token ?? null);
   }, [user]);
+
+  useEffect(
+    () =>
+      setAuthExpiredHandler(() => {
+        leadService.setToken(null);
+        setUser(null);
+        setLoginData({ username: "", password: "" });
+        showNotification("Your session has expired. Please log in again.", "info");
+        navigate("/login", { replace: true });
+      }),
+    [navigate, showNotification],
+  );
 
   useEffect(() => {
     if (!notification) {

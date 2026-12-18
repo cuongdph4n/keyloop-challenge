@@ -46,6 +46,15 @@ const errorHandler = (error, _request, response, next) => {
       .json({ error: "expected `username` to be unique" });
   } else if (error.name === "UnauthorizedError") {
     return response.status(401).json({ error: error.message });
+  } else if (
+    error.name === "MongooseServerSelectionError" ||
+    error.name === "MongoNotConnectedError" ||
+    error.name === "MongoNetworkTimeoutError" ||
+    error.name === "MongoServerSelectionError"
+  ) {
+    return response.status(503).json({
+      error: "The database is temporarily unavailable. Please try again.",
+    });
   }
 
   next(error);
