@@ -78,6 +78,17 @@ npm run test:client     # client tests only
 
 API tests run against the real Express app and the database in `TEST_MONGODB_URI` on your Atlas cluster. They delete all users and leads in that database before each test, so it must be a dedicated test database that differs from `MONGODB_URI`, never real data. The suite covers authentication, role-based visibility, activity persistence, every stage-transition and note rule, and the manager-only actions. Client tests cover the inbox and the stage and note form.
 
+### Manual API smoke tests with VS Code REST Client
+
+The repository includes `.rest` request collections in `server/requests/` for the REST Client extension recommended in `.vscode/extensions.json`.
+
+1. Start the API and set the local values in `.vscode/settings.json`: password fields, returned JWT `token`, `leadId`, and `salespersonId`.
+2. Run `login.rest` to obtain manager or salesperson tokens.
+3. Use `users.rest` and `leads.rest` to exercise authorization, lead creation, assignment, activity logging, and stage transitions.
+4. Use `testing.rest` only against a server running with `NODE_ENV=test` and a confirmed isolated test database.
+
+REST Client requests are for repeatable manual smoke testing and diagnosis. They do not replace the automated Node/Supertest API suite or the Vitest client tests.
+
 ## Observability
 
 Each request writes one structured JSON log line (request ID, method, path, status, duration) and returns the ID in the `x-request-id` header. Metrics and tracing are described as future work in the [System Design Document](docs/system-design.md#7-observability-strategy).

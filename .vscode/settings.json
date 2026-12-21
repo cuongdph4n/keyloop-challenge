@@ -4,7 +4,12 @@
       "host": "http://localhost:3001/api",
       "token": "",
       "userId": "",
-      "leadId": ""
+      "leadId": "",
+      "managerUsername": "manager",
+      "managerPassword": "",
+      "salespersonUsername": "sale1",
+      "salespersonPassword": "",
+      "salespersonId": ""
     }
   }
 }

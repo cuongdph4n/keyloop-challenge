@@ -1,0 +1,74 @@
+### List visible leads
+# Manager: all leads. Salesperson: assigned leads only.
+GET {{host}}/leads
+Authorization: Bearer {{token}}
+
+### Create lead as manager
+POST {{host}}/leads
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "customerName": "Jamie Lee",
+  "email": "jamie.lee@example.com",
+  "phone": "+44 7700 900789",
+  "vehicleInterest": "2026 Polestar 2",
+  "message": "Please contact me about a test drive.",
+  "assignedTo": "{{salespersonId}}"
+}
+
+### Get lead details
+GET {{host}}/leads/{{leadId}}
+Authorization: Bearer {{token}}
+
+### Assign or reassign lead as manager
+# Use an empty string to clear the assignment.
+PATCH {{host}}/leads/{{leadId}}/assignee
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "assignedTo": "{{salespersonId}}"
+}
+
+### Log a follow-up without changing stage
+POST {{host}}/leads/{{leadId}}/activities
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "note": "Called customer"
+}
+
+### Move lead to contacted
+# A note is optional for this transition.
+POST {{host}}/leads/{{leadId}}/activities
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "status": "contacted",
+  "note": ""
+}
+
+### Move lead to qualified
+# A note is required for this transition.
+POST {{host}}/leads/{{leadId}}/activities
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "status": "qualified",
+  "note": "Budget and purchase timeline confirmed."
+}
+
+### Close lead
+# A note is required for this transition.
+POST {{host}}/leads/{{leadId}}/activities
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "status": "closed",
+  "note": "Purchased from another dealership."
+}

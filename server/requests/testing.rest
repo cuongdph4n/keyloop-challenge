@@ -1,0 +1,4 @@
+### DESTRUCTIVE: reset test database
+# Available only when the server runs with NODE_ENV=test.
+# Confirm {{host}} points to the isolated test server/database before sending.
+POST {{host}}/testing/reset

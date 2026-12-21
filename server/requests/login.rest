@@ -1,7 +1,32 @@
+### Usage
+# Set passwords in .vscode/settings.json, then copy the returned token into
+# its token field before using the leads or users request files.
+
+### Login as manager
 POST {{host}}/login
 Content-Type: application/json
 
 {
-    "username": "cuong",
-    "password": "siuuuuuuu"
+  "username": "{{managerUsername}}",
+  "password": "{{managerPassword}}"
+}
+
+### Login as salesperson
+POST {{host}}/login
+Content-Type: application/json
+
+{
+  "username": "{{salespersonUsername}}",
+  "password": "{{salespersonPassword}}"
+}
+
+### Reject non-string login input
+POST {{host}}/login
+Content-Type: application/json
+
+{
+  "username": {
+    "$ne": ""
+  },
+  "password": "{{managerPassword}}"
 }

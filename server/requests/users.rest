@@ -1,0 +1,8 @@
+### List salespeople as manager
+# Copy a returned id into the salespersonId environment variable.
+GET {{host}}/users/salespeople
+Authorization: Bearer {{token}}
+
+### Verify a salesperson cannot list salespeople
+GET {{host}}/users/salespeople
+Authorization: Bearer {{token}}
