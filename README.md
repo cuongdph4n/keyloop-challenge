@@ -66,6 +66,7 @@ Stages are `new → contacted → qualified → closed`. A lead moves forward on
 | `npm test` | Run server and client tests |
 | `npm run test:server` | Run API tests |
 | `npm run test:client` | Run client tests |
+| `npm run start:test --prefix server` | Run the API with `NODE_ENV=test` for REST Client testing |
 | `npm run seed --prefix server` | Create/update the demo users and sample leads |
 
 ## Testing
@@ -85,7 +86,7 @@ The repository includes `.rest` request collections in `server/requests/` for th
 1. Start the API and set the local values in `.vscode/settings.json`: password fields, returned JWT `token`, `leadId`, and `salespersonId`.
 2. Run `login.rest` to obtain manager or salesperson tokens.
 3. Use `users.rest` and `leads.rest` to exercise authorization, lead creation, assignment, activity logging, and stage transitions.
-4. Use `testing.rest` only against a server running with `NODE_ENV=test` and a confirmed isolated test database.
+4. To use the test-only reset and isolated test database, run `npm run start:test --prefix server` in a separate terminal. Use `testing.rest` only with this test server and never while the API is connected to development or production data.
 
 REST Client requests are for repeatable manual smoke testing and diagnosis. They do not replace the automated Node/Supertest API suite or the Vitest client tests.
 
