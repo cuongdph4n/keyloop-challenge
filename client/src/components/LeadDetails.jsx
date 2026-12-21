@@ -19,6 +19,7 @@ import { useEffect, useState } from "react";
 import { Link as RouterLink, useParams } from "react-router-dom";
 import { getApiErrorMessage } from "../services/api";
 import leadService from "../services/leads";
+import ConfirmDialog from "./ConfirmDialog";
 
 const describeActivity = (activity) => {
   const person =
@@ -36,6 +37,8 @@ const LeadDetails = ({ user }) => {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [pendingAction, setPendingAction] = useState(null);
 
   useEffect(() => {
     let active = true;
@@ -76,7 +79,7 @@ const LeadDetails = ({ user }) => {
   // Staying on the current stage logs a plain follow-up, which always needs a note.
   const noteRequired = transition ? transition.noteRequired : true;
 
-  const submitActivity = async (event) => {
+  const submitActivity = (event) => {
     event.preventDefault();
     const trimmedNote = note.trim();
     if (noteRequired && !trimmedNote) {
@@ -88,29 +91,67 @@ const LeadDetails = ({ user }) => {
       return;
     }
 
+    setPendingAction({
+      type: "activity",
+      note: trimmedNote,
+      status: targetStatus,
+      title: transition
+        ? `Move lead to ${targetStatus}?`
+        : "Log this activity?",
+      description: transition
+        ? `This will move ${lead.customerName} from ${lead.status} to ${targetStatus}.`
+        : `Add this follow-up to ${lead.customerName}'s activity history?`,
+      confirmLabel: transition ? `Move to ${targetStatus}` : "Log activity",
+    });
+    setConfirmOpen(true);
+  };
+
+  const changeAssignee = ({ target }) => {
+    const salesperson = salespeople.find(
+      (person) => person.id === target.value,
+    );
+    setPendingAction({
+      type: "assignee",
+      assignedTo: target.value,
+      title: "Change assignment?",
+      description: target.value
+        ? `Assign ${lead.customerName} to ${salesperson?.name || salesperson?.username || "this salesperson"}?`
+        : `Remove the current assignment from ${lead.customerName}?`,
+      confirmLabel: "Change assignment",
+    });
+    setConfirmOpen(true);
+  };
+
+  const confirmAction = async () => {
+    if (!pendingAction) return;
+
     setSaving(true);
     setError("");
     try {
-      const updatedLead = await leadService.addActivity(id, {
-        note: trimmedNote,
-        status: targetStatus,
-      });
-      setLead(updatedLead);
-      setNote("");
-      setSelectedStatus("");
+      if (pendingAction.type === "assignee") {
+        setLead(await leadService.assign(id, pendingAction.assignedTo));
+      } else {
+        const updatedLead = await leadService.addActivity(id, {
+          note: pendingAction.note,
+          status: pendingAction.status,
+        });
+        setLead(updatedLead);
+        setNote("");
+        setSelectedStatus("");
+      }
+      setConfirmOpen(false);
     } catch (requestError) {
-      setError(getApiErrorMessage(requestError, "Could not save the activity"));
+      setError(
+        getApiErrorMessage(
+          requestError,
+          pendingAction.type === "assignee"
+            ? "Could not assign the lead"
+            : "Could not save the activity",
+        ),
+      );
+      setConfirmOpen(false);
     } finally {
       setSaving(false);
-    }
-  };
-
-  const changeAssignee = async ({ target }) => {
-    setError("");
-    try {
-      setLead(await leadService.assign(id, target.value));
-    } catch (requestError) {
-      setError(getApiErrorMessage(requestError, "Could not assign the lead"));
     }
   };
 
@@ -127,147 +168,161 @@ const LeadDetails = ({ user }) => {
   );
 
   return (
-    <Box>
-      <Button component={RouterLink} to="/" sx={{ my: 2 }}>
-        Back to inbox
-      </Button>
-      <Typography variant="h4" component="h1" gutterBottom>
-        {lead.customerName}
-      </Typography>
-      <Card variant="outlined" sx={{ mb: 3 }}>
-        <CardContent>
-          <Stack spacing={1}>
-            <Typography sx={{ pb: 0.5 }}>
-              <strong>Status:</strong>{" "}
-              <Chip component="span" label={lead.status} size="small" />
-            </Typography>
-            {isManager ? (
+    <>
+      <Box>
+        <Button component={RouterLink} to="/" sx={{ my: 2 }}>
+          Back to inbox
+        </Button>
+        <Typography variant="h4" component="h1" gutterBottom>
+          {lead.customerName}
+        </Typography>
+        <Card variant="outlined" sx={{ mb: 3 }}>
+          <CardContent>
+            <Stack spacing={1}>
+              <Typography sx={{ pb: 0.5 }}>
+                <strong>Status:</strong>{" "}
+                <Chip component="span" label={lead.status} size="small" />
+              </Typography>
+              {isManager ? (
+                <TextField
+                  select
+                  size="small"
+                  label="Assigned to"
+                  value={lead.assignedTo?.id ?? ""}
+                  onChange={changeAssignee}
+                >
+                  <MenuItem value="">Unassigned</MenuItem>
+                  {salespeople.map((person) => (
+                    <MenuItem key={person.id} value={person.id}>
+                      {person.name || person.username}
+                    </MenuItem>
+                  ))}
+                </TextField>
+              ) : null}
+              <Typography>
+                <strong>Vehicle:</strong>{" "}
+                {lead.vehicleInterest || "Not specified"}
+              </Typography>
+              <Typography>
+                <strong>Email:</strong> {lead.email || "Not provided"}
+              </Typography>
+              <Typography>
+                <strong>Phone:</strong> {lead.phone || "Not provided"}
+              </Typography>
+              <Typography>
+                <strong>Source:</strong> {lead.source}
+              </Typography>
+              <Typography>
+                <strong>Received:</strong>{" "}
+                {new Date(lead.receivedAt).toLocaleString()}
+              </Typography>
+              <Typography sx={{ whiteSpace: "pre-wrap" }}>
+                <strong>Message:</strong> {lead.message || "No message"}
+              </Typography>
+            </Stack>
+          </CardContent>
+        </Card>
+
+        <Typography variant="h5" component="h2" gutterBottom>
+          Follow-up activity
+        </Typography>
+        {activities.length === 0 ? (
+          <Alert severity="info" sx={{ mb: 2 }}>
+            No follow-up activity has been logged.
+          </Alert>
+        ) : (
+          <List sx={{ mb: 2 }}>
+            {activities.map((activity) => (
+              <Box key={activity.id}>
+                <ListItem alignItems="flex-start">
+                  <ListItemText
+                    primary={
+                      <>
+                        {activity.toStatus && (
+                          <Chip
+                            component="span"
+                            label={`${activity.fromStatus} → ${activity.toStatus}`}
+                            size="small"
+                            color="primary"
+                            variant="outlined"
+                            sx={{ mr: 1, mb: 0.5 }}
+                          />
+                        )}
+                        {activity.note}
+                      </>
+                    }
+                    secondary={describeActivity(activity)}
+                  />
+                </ListItem>
+                <Divider component="li" />
+              </Box>
+            ))}
+          </List>
+        )}
+
+        {isManager || lead.status === "closed" ? (
+          error && <Alert severity="error">{error}</Alert>
+        ) : (
+          <Box component="form" onSubmit={submitActivity}>
+            <Stack spacing={2}>
               <TextField
                 select
-                size="small"
-                label="Assigned to"
-                value={lead.assignedTo?.id ?? ""}
-                onChange={changeAssignee}
+                id="activity-status"
+                label="Stage"
+                value={targetStatus}
+                onChange={({ target }) => setSelectedStatus(target.value)}
+                disabled={lead.allowedTransitions.length === 0}
               >
-                <MenuItem value="">Unassigned</MenuItem>
-                {salespeople.map((person) => (
-                  <MenuItem key={person.id} value={person.id}>
-                    {person.name || person.username}
+                <MenuItem value={lead.status}>{lead.status} (current)</MenuItem>
+                {lead.allowedTransitions.map((option) => (
+                  <MenuItem key={option.status} value={option.status}>
+                    {option.status}
                   </MenuItem>
                 ))}
               </TextField>
-            ) : null}
-            <Typography>
-              <strong>Vehicle:</strong>{" "}
-              {lead.vehicleInterest || "Not specified"}
-            </Typography>
-            <Typography>
-              <strong>Email:</strong> {lead.email || "Not provided"}
-            </Typography>
-            <Typography>
-              <strong>Phone:</strong> {lead.phone || "Not provided"}
-            </Typography>
-            <Typography>
-              <strong>Source:</strong> {lead.source}
-            </Typography>
-            <Typography>
-              <strong>Received:</strong>{" "}
-              {new Date(lead.receivedAt).toLocaleString()}
-            </Typography>
-            <Typography sx={{ whiteSpace: "pre-wrap" }}>
-              <strong>Message:</strong> {lead.message || "No message"}
-            </Typography>
-          </Stack>
-        </CardContent>
-      </Card>
-
-      <Typography variant="h5" component="h2" gutterBottom>
-        Follow-up activity
-      </Typography>
-      {activities.length === 0 ? (
-        <Alert severity="info" sx={{ mb: 2 }}>
-          No follow-up activity has been logged.
-        </Alert>
-      ) : (
-        <List sx={{ mb: 2 }}>
-          {activities.map((activity) => (
-            <Box key={activity.id}>
-              <ListItem alignItems="flex-start">
-                <ListItemText
-                  primary={
-                    <>
-                      {activity.toStatus && (
-                        <Chip
-                          component="span"
-                          label={`${activity.fromStatus} → ${activity.toStatus}`}
-                          size="small"
-                          color="primary"
-                          variant="outlined"
-                          sx={{ mr: 1, mb: 0.5 }}
-                        />
-                      )}
-                      {activity.note}
-                    </>
-                  }
-                  secondary={describeActivity(activity)}
-                />
-              </ListItem>
-              <Divider component="li" />
-            </Box>
-          ))}
-        </List>
-      )}
-
-      {isManager || lead.status === "closed" ? (
-        error && <Alert severity="error">{error}</Alert>
-      ) : (
-        <Box component="form" onSubmit={submitActivity}>
-          <Stack spacing={2}>
-            <TextField
-              select
-              id="activity-status"
-              label="Stage"
-              value={targetStatus}
-              onChange={({ target }) => setSelectedStatus(target.value)}
-              disabled={lead.allowedTransitions.length === 0}
-            >
-              <MenuItem value={lead.status}>{lead.status} (current)</MenuItem>
-              {lead.allowedTransitions.map((option) => (
-                <MenuItem key={option.status} value={option.status}>
-                  Move to {option.status}
-                </MenuItem>
-              ))}
-            </TextField>
-            <TextField
-              id="activity-note"
-              label={noteRequired ? "Note (required)" : "Note (optional)"}
-              placeholder="For example, Called customer"
-              value={note}
-              onChange={({ target }) => setNote(target.value)}
-              multiline
-              minRows={3}
-              fullWidth
-              required={noteRequired}
-              slotProps={{
-                htmlInput: {
-                  maxLength: 1000,
-                },
-              }}
-            />
-            {error && <Alert severity="error">{error}</Alert>}
-            <Box>
-              <Button type="submit" variant="contained" disabled={saving}>
-                {saving
-                  ? "Saving..."
-                  : transition
-                    ? `Move to ${targetStatus}`
-                    : "Log activity"}
-              </Button>
-            </Box>
-          </Stack>
-        </Box>
-      )}
-    </Box>
+              <TextField
+                id="activity-note"
+                label={noteRequired ? "Note (required)" : "Note (optional)"}
+                placeholder="For example, Called customer"
+                value={note}
+                onChange={({ target }) => setNote(target.value)}
+                multiline
+                minRows={3}
+                fullWidth
+                required={noteRequired}
+                slotProps={{
+                  htmlInput: {
+                    maxLength: 1000,
+                  },
+                }}
+              />
+              {error && <Alert severity="error">{error}</Alert>}
+              <Box>
+                <Button type="submit" variant="contained" disabled={saving}>
+                  {saving
+                    ? "Saving..."
+                    : transition
+                      ? `Move to ${targetStatus}`
+                      : "Log activity"}
+                </Button>
+              </Box>
+            </Stack>
+          </Box>
+        )}
+      </Box>
+      <ConfirmDialog
+        open={confirmOpen}
+        title={pendingAction?.title ?? ""}
+        description={pendingAction?.description ?? ""}
+        confirmLabel={
+          saving ? "Saving..." : (pendingAction?.confirmLabel ?? "Confirm")
+        }
+        loading={saving}
+        onCancel={() => setConfirmOpen(false)}
+        onConfirm={confirmAction}
+        onTransitionExited={() => setPendingAction(null)}
+      />
+    </>
   );
 };
 

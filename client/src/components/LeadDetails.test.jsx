@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { vi } from "vitest";
@@ -72,6 +72,11 @@ test("submits a stage change with its note", async () => {
   await user.click(screen.getByRole("option", { name: "Move to contacted" }));
   await user.type(screen.getByLabelText(/Note/), "Called customer");
   await user.click(screen.getByRole("button", { name: "Move to contacted" }));
+  await user.click(
+    within(screen.getByRole("dialog")).getByRole("button", {
+      name: "Move to contacted",
+    }),
+  );
 
   expect(leadService.addActivity).toHaveBeenCalledWith("lead-1", {
     note: "Called customer",

@@ -9,6 +9,7 @@ import {
 } from "react-router-dom";
 import ErrorBoundary from "./components/ErrorBoundary";
 import Notification from "./components/Notification";
+import ConfirmDialog from "./components/ConfirmDialog";
 import { getApiErrorMessage, setAuthExpiredHandler } from "./services/api";
 import leadService from "./services/leads";
 import loginService from "./services/login";
@@ -28,6 +29,7 @@ const App = () => {
     return loggedUser;
   });
   const [notification, setNotification] = useState(null);
+  const [confirmLogout, setConfirmLogout] = useState(false);
 
   const showNotification = useCallback((message, type = "success") => {
     setNotification({ message, type });
@@ -53,6 +55,7 @@ const App = () => {
   };
 
   const handleLogout = () => {
+    setConfirmLogout(false);
     window.localStorage.removeItem("loggedLeadAppUser");
     setUser(null);
     leadService.setToken(null);
@@ -75,6 +78,7 @@ const App = () => {
   useEffect(
     () =>
       setAuthExpiredHandler(() => {
+        setConfirmLogout(false);
         leadService.setToken(null);
         setUser(null);
         setLoginData({ username: "", password: "" });
@@ -116,7 +120,11 @@ const App = () => {
           </Button>
           {user ? (
             <>
-              <Button color="inherit" onClick={handleLogout} sx={style}>
+              <Button
+                color="inherit"
+                onClick={() => setConfirmLogout(true)}
+                sx={style}
+              >
                 {user.name || user.username} ({user.role}) · logout
               </Button>
             </>
@@ -187,6 +195,14 @@ const App = () => {
           </Routes>
         </Suspense>
       </ErrorBoundary>
+      <ConfirmDialog
+        open={confirmLogout}
+        title="Log out?"
+        description="You will need to sign in again to access the sales lead inbox."
+        confirmLabel="Log out"
+        onCancel={() => setConfirmLogout(false)}
+        onConfirm={handleLogout}
+      />
     </Container>
   );
 };

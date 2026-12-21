@@ -11,6 +11,7 @@ import { useEffect, useState } from "react";
 import { Link as RouterLink, useNavigate } from "react-router-dom";
 import { getApiErrorMessage } from "../services/api";
 import leadService from "../services/leads";
+import ConfirmDialog from "./ConfirmDialog";
 
 const emptyLead = {
   customerName: "",
@@ -27,6 +28,7 @@ const NewLead = () => {
   const [salespeople, setSalespeople] = useState([]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [confirmCreate, setConfirmCreate] = useState(false);
 
   useEffect(() => {
     leadService
@@ -42,8 +44,12 @@ const NewLead = () => {
   const handleChange = ({ target }) =>
     setLead((previous) => ({ ...previous, [target.name]: target.value }));
 
-  const submit = async (event) => {
+  const submit = (event) => {
     event.preventDefault();
+    setConfirmCreate(true);
+  };
+
+  const createLead = async () => {
     setSaving(true);
     setError("");
 
@@ -53,21 +59,23 @@ const NewLead = () => {
     } catch (requestError) {
       setError(getApiErrorMessage(requestError, "Could not create the lead"));
       setSaving(false);
+      setConfirmCreate(false);
     }
   };
 
   return (
-    <Box component="form" onSubmit={submit}>
-      <Button component={RouterLink} to="/" sx={{ my: 2 }}>
-        Back to inbox
-      </Button>
-      <Typography variant="h4" component="h1" gutterBottom>
-        New lead
-      </Typography>
-      <Typography color="text.secondary" sx={{ mb: 2 }}>
-        Simulates a lead arriving from the dealership website.
-      </Typography>
-      <Stack spacing={2}>
+    <>
+      <Box component="form" onSubmit={submit}>
+        <Button component={RouterLink} to="/" sx={{ my: 2 }}>
+          Back to inbox
+        </Button>
+        <Typography variant="h4" component="h1" gutterBottom>
+          New lead
+        </Typography>
+        <Typography color="text.secondary" sx={{ mb: 2 }}>
+          Simulates a lead arriving from the dealership website.
+        </Typography>
+        <Stack spacing={2}>
         <TextField
           label="Customer name"
           name="customerName"
@@ -117,11 +125,21 @@ const NewLead = () => {
           ))}
         </TextField>
         {error && <Alert severity="error">{error}</Alert>}
-        <Button type="submit" variant="contained" disabled={saving}>
-          {saving ? "Creating..." : "Create lead"}
-        </Button>
-      </Stack>
-    </Box>
+          <Button type="submit" variant="contained" disabled={saving}>
+            {saving ? "Creating..." : "Create lead"}
+          </Button>
+        </Stack>
+      </Box>
+      <ConfirmDialog
+        open={confirmCreate}
+        title="Create this lead?"
+        description={`Create the lead for ${lead.customerName || "this customer"} and save it to the inbox?`}
+        confirmLabel={saving ? "Creating..." : "Create lead"}
+        loading={saving}
+        onCancel={() => setConfirmCreate(false)}
+        onConfirm={createLead}
+      />
+    </>
   );
 };
 
