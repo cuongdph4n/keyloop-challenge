@@ -63,7 +63,10 @@ const LeadDetails = ({ user }) => {
 
   useEffect(() => {
     if (!isManager) return;
-    leadService.getSalespeople().then(setSalespeople).catch(() => {});
+    leadService
+      .getSalespeople()
+      .then(setSalespeople)
+      .catch(() => {});
   }, [isManager]);
 
   const targetStatus = selectedStatus || lead?.status;
@@ -112,7 +115,7 @@ const LeadDetails = ({ user }) => {
   };
 
   if (loading) {
-    return <CircularProgress aria-label="Loading lead" />;
+    return <CircularProgress aria-label="Loading lead" sx={{ my: 2 }} />;
   }
 
   if (!lead) {
@@ -120,13 +123,12 @@ const LeadDetails = ({ user }) => {
   }
 
   const activities = [...(lead.activities ?? [])].sort(
-    (first, second) =>
-      new Date(first.createdAt) - new Date(second.createdAt),
+    (first, second) => new Date(first.createdAt) - new Date(second.createdAt),
   );
 
   return (
     <Box>
-      <Button component={RouterLink} to="/" sx={{ mb: 2 }}>
+      <Button component={RouterLink} to="/" sx={{ my: 2 }}>
         Back to inbox
       </Button>
       <Typography variant="h4" component="h1" gutterBottom>
@@ -135,8 +137,9 @@ const LeadDetails = ({ user }) => {
       <Card variant="outlined" sx={{ mb: 3 }}>
         <CardContent>
           <Stack spacing={1}>
-            <Typography>
-              <strong>Status:</strong> <Chip component="span" label={lead.status} size="small" />
+            <Typography sx={{ pb: 0.5 }}>
+              <strong>Status:</strong>{" "}
+              <Chip component="span" label={lead.status} size="small" />
             </Typography>
             {isManager ? (
               <TextField
@@ -200,7 +203,7 @@ const LeadDetails = ({ user }) => {
                           size="small"
                           color="primary"
                           variant="outlined"
-                          sx={{ mr: 1 }}
+                          sx={{ mr: 1, mb: 0.5 }}
                         />
                       )}
                       {activity.note}
@@ -215,7 +218,7 @@ const LeadDetails = ({ user }) => {
         </List>
       )}
 
-      {isManager ? (
+      {isManager || lead.status === "closed" ? (
         error && <Alert severity="error">{error}</Alert>
       ) : (
         <Box component="form" onSubmit={submitActivity}>
@@ -228,13 +231,10 @@ const LeadDetails = ({ user }) => {
               onChange={({ target }) => setSelectedStatus(target.value)}
               disabled={lead.allowedTransitions.length === 0}
             >
-              <MenuItem value={lead.status}>
-                {lead.status} (current)
-              </MenuItem>
+              <MenuItem value={lead.status}>{lead.status} (current)</MenuItem>
               {lead.allowedTransitions.map((option) => (
                 <MenuItem key={option.status} value={option.status}>
                   Move to {option.status}
-                  {option.noteRequired ? " (note required)" : ""}
                 </MenuItem>
               ))}
             </TextField>
@@ -248,7 +248,11 @@ const LeadDetails = ({ user }) => {
               minRows={3}
               fullWidth
               required={noteRequired}
-              inputProps={{ maxLength: 1000 }}
+              slotProps={{
+                htmlInput: {
+                  maxLength: 1000,
+                },
+              }}
             />
             {error && <Alert severity="error">{error}</Alert>}
             <Box>

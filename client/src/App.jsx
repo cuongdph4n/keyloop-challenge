@@ -1,12 +1,15 @@
 import { AppBar, Button, Container, Toolbar, Typography } from "@mui/material";
 import { lazy, Suspense, useCallback, useEffect, useState } from "react";
-import { Link, Navigate, Route, Routes, useNavigate } from "react-router-dom";
+import {
+  Navigate,
+  NavLink,
+  Route,
+  Routes,
+  useNavigate,
+} from "react-router-dom";
 import ErrorBoundary from "./components/ErrorBoundary";
 import Notification from "./components/Notification";
-import {
-  getApiErrorMessage,
-  setAuthExpiredHandler,
-} from "./services/api";
+import { getApiErrorMessage, setAuthExpiredHandler } from "./services/api";
 import leadService from "./services/leads";
 import loginService from "./services/login";
 
@@ -75,7 +78,10 @@ const App = () => {
         leadService.setToken(null);
         setUser(null);
         setLoginData({ username: "", password: "" });
-        showNotification("Your session has expired. Please log in again.", "info");
+        showNotification(
+          "Your session has expired. Please log in again.",
+          "info",
+        );
         navigate("/login", { replace: true });
       }),
     [navigate, showNotification],
@@ -93,16 +99,19 @@ const App = () => {
     return () => clearTimeout(timeoutId);
   }, [notification]);
 
-  const style = { "&:hover": { bgcolor: "rgba(255,255,255,0.3)" } };
+  const style = {
+    "&:hover": { bgcolor: "rgba(255,255,255,0.4)" },
+    "&.active": { bgcolor: "rgba(255,255,255,0.2)" },
+  };
 
   return (
     <Container maxWidth="md" sx={{ pb: 4 }}>
       <AppBar position="static">
-        <Toolbar sx={{ flexGrow: 1 }}>
+        <Toolbar sx={{ gap: 1 }}>
           <Typography variant="h6" component="div" sx={{ flexGrow: 1 }}>
             Sales Lead Management
           </Typography>
-          <Button color="inherit" component={Link} sx={style} to="/">
+          <Button color="inherit" component={NavLink} sx={style} to="/">
             inbox
           </Button>
           {user ? (
@@ -112,7 +121,7 @@ const App = () => {
               </Button>
             </>
           ) : (
-            <Button color="inherit" component={Link} sx={style} to="/login">
+            <Button color="inherit" component={NavLink} sx={style} to="/login">
               login
             </Button>
           )}

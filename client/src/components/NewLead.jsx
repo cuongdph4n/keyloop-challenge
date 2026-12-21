@@ -58,7 +58,7 @@ const NewLead = () => {
 
   return (
     <Box component="form" onSubmit={submit}>
-      <Button component={RouterLink} to="/" sx={{ mb: 2 }}>
+      <Button component={RouterLink} to="/" sx={{ my: 2 }}>
         Back to inbox
       </Button>
       <Typography variant="h4" component="h1" gutterBottom>

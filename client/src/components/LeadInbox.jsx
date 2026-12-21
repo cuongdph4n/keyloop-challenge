@@ -43,7 +43,7 @@ const LeadInbox = ({ user }) => {
   }, []);
 
   if (loading) {
-    return <CircularProgress aria-label="Loading leads" />;
+    return <CircularProgress aria-label="Loading leads" sx={{ my: 2 }} />;
   }
 
   if (error) {
@@ -51,12 +51,10 @@ const LeadInbox = ({ user }) => {
   }
 
   return (
-    <Box component="section" aria-labelledby="lead-inbox-title">
+    <Box component="section" aria-labelledby="lead-inbox-title" sx={{ my: 2 }}>
       <Stack
         direction="row"
-        justifyContent="space-between"
-        alignItems="center"
-        sx={{ mb: 1 }}
+        sx={{ mb: 1, justifyContent: "space-between", alignItems: "center" }}
       >
         <Typography id="lead-inbox-title" variant="h4" component="h1">
           Lead inbox
@@ -81,8 +79,11 @@ const LeadInbox = ({ user }) => {
                 <CardContent>
                   <Stack
                     direction={{ xs: "column", sm: "row" }}
-                    justifyContent="space-between"
-                    gap={1}
+                    spacing={{ xs: 2, sm: 1 }}
+                    useFlexGap
+                    sx={{
+                      justifyContent: "space-between",
+                    }}
                   >
                     <Box>
                       <Typography variant="h6">{lead.customerName}</Typography>

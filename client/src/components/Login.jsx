@@ -3,7 +3,6 @@ import FormField from "./FormField";
 
 const Login = ({ loginData, onLogin, onChange }) => (
   <div>
-    <h1>Sales Lead Management</h1>
     <h2>Salesperson login</h2>
     <form onSubmit={onLogin}>
       {["username", "password"].map((field) => (
