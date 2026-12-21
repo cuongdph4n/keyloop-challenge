@@ -65,12 +65,16 @@ const LeadDetails = ({ user }) => {
   }, [id]);
 
   useEffect(() => {
-    if (!isManager) return;
+    if (!isManager || !lead || lead.status === "closed") return;
     leadService
       .getSalespeople()
       .then(setSalespeople)
-      .catch(() => {});
-  }, [isManager]);
+      .catch((requestError) =>
+        setError(
+          getApiErrorMessage(requestError, "Could not load salespeople"),
+        ),
+      );
+  }, [isManager, lead]);
 
   const targetStatus = selectedStatus || lead?.status;
   const transition = lead?.allowedTransitions?.find(
@@ -139,7 +143,6 @@ const LeadDetails = ({ user }) => {
         setNote("");
         setSelectedStatus("");
       }
-      setConfirmOpen(false);
     } catch (requestError) {
       setError(
         getApiErrorMessage(
@@ -149,9 +152,8 @@ const LeadDetails = ({ user }) => {
             : "Could not save the activity",
         ),
       );
-      setConfirmOpen(false);
     } finally {
-      setSaving(false);
+      setConfirmOpen(false);
     }
   };
 
@@ -183,7 +185,7 @@ const LeadDetails = ({ user }) => {
                 <strong>Status:</strong>{" "}
                 <Chip component="span" label={lead.status} size="small" />
               </Typography>
-              {isManager ? (
+              {isManager && lead.status !== "closed" ? (
                 <TextField
                   select
                   size="small"
@@ -198,6 +200,13 @@ const LeadDetails = ({ user }) => {
                     </MenuItem>
                   ))}
                 </TextField>
+              ) : isManager ? (
+                <Typography>
+                  <strong>Assigned to:</strong>{" "}
+                  {lead.assignedTo?.name ||
+                    lead.assignedTo?.username ||
+                    "Unassigned"}
+                </Typography>
               ) : null}
               <Typography>
                 <strong>Vehicle:</strong>{" "}
@@ -320,7 +329,10 @@ const LeadDetails = ({ user }) => {
         loading={saving}
         onCancel={() => setConfirmOpen(false)}
         onConfirm={confirmAction}
-        onTransitionExited={() => setPendingAction(null)}
+        onTransitionExited={() => {
+          setSaving(false);
+          setPendingAction(null);
+        }}
       />
     </>
   );

@@ -58,7 +58,6 @@ const NewLead = () => {
       navigate(`/leads/${created.id}`);
     } catch (requestError) {
       setError(getApiErrorMessage(requestError, "Could not create the lead"));
-      setSaving(false);
       setConfirmCreate(false);
     }
   };
@@ -138,6 +137,7 @@ const NewLead = () => {
         loading={saving}
         onCancel={() => setConfirmCreate(false)}
         onConfirm={createLead}
+        onTransitionExited={() => setSaving(false)}
       />
     </>
   );

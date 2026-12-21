@@ -29,6 +29,9 @@ Version 3 also addresses two release reliability issues found during manual revi
 | --- | --- | --- |
 | Expired session | Any non-login API `401` clears `loggedLeadAppUser`, resets the bearer token and user state, and redirects to `/login`. | Log in, shorten JWT expiry temporarily, wait for expiry, then request the inbox or a lead. |
 | MongoDB timeout | Client and database operations have bounded timeouts; database/network failures become a `503` and are displayed as an error. | Stop or block database access, then open the inbox or submit a request and verify loading ends within the configured timeout. |
+| Confirmation safety | A reusable dialog confirms lead creation, assignment changes, activity/stage changes, and logout. It prevents duplicate submissions while pending and keeps its content stable during the close transition. | Cancel each action and verify no API call occurs; confirm each action and verify it runs once. |
+| Closed-lead assignment | Managers see the assignee as read-only text for closed leads, and the client does not fetch salesperson options that cannot be used. | Open a closed lead as a manager and verify no assignment combobox or salesperson-list request is present. |
+| Assignment load errors | Failure to load the manager's salesperson list is surfaced through the common API error message instead of being silently ignored. | Force the salesperson endpoint to fail and verify the page displays the API or fallback error. |
 
 ## Version 3 goals
 
